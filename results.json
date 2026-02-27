@@ -1,0 +1,249 @@
+{
+  "config": {
+    "n_rounds": 6,
+    "n_clients": 4,
+    "n_qubits": 4,
+    "n_samples": 4000,
+    "local_epochs": 5
+  },
+  "classical_fl": [
+    {
+      "round": 1,
+      "n_clients": 4,
+      "accuracy": 0.99,
+      "f1": 0.9874022633968204,
+      "false_positive_rate": 0.0,
+      "loss": 0.04185807890712417,
+      "encryption_ms": 16.422207999994498,
+      "decryption_ms": 2.830583250016616,
+      "payload_kb": 38.3505859375
+    },
+    {
+      "round": 2,
+      "n_clients": 4,
+      "accuracy": 0.9962500000000001,
+      "f1": 0.9953068818590352,
+      "false_positive_rate": 0.0,
+      "loss": 0.019376784594647995,
+      "encryption_ms": 2.6387229999897954,
+      "decryption_ms": 2.6082440000152474,
+      "payload_kb": 38.3505859375
+    },
+    {
+      "round": 3,
+      "n_clients": 4,
+      "accuracy": 0.9975,
+      "f1": 0.9970310197900085,
+      "false_positive_rate": 0.0,
+      "loss": 0.012932026621874582,
+      "encryption_ms": 2.5978692499677436,
+      "decryption_ms": 2.521556250002277,
+      "payload_kb": 38.3505859375
+    },
+    {
+      "round": 4,
+      "n_clients": 4,
+      "accuracy": 0.9975,
+      "f1": 0.9970310197900085,
+      "false_positive_rate": 0.0,
+      "loss": 0.00940989688593994,
+      "encryption_ms": 2.6021959999980027,
+      "decryption_ms": 2.484497250009099,
+      "payload_kb": 38.3505859375
+    },
+    {
+      "round": 5,
+      "n_clients": 4,
+      "accuracy": 0.9975,
+      "f1": 0.9970310197900085,
+      "false_positive_rate": 0.0,
+      "loss": 0.007900914920972394,
+      "encryption_ms": 2.6711932499949853,
+      "decryption_ms": 2.4658035000015843,
+      "payload_kb": 38.3505859375
+    },
+    {
+      "round": 6,
+      "n_clients": 4,
+      "accuracy": 0.9975,
+      "f1": 0.9970310197900085,
+      "false_positive_rate": 0.0,
+      "loss": 0.006767680762113639,
+      "encryption_ms": 2.587073500023962,
+      "decryption_ms": 2.4675322500229413,
+      "payload_kb": 38.3505859375
+    }
+  ],
+  "quantum_fl": [
+    {
+      "round": 1,
+      "n_clients": 4,
+      "accuracy": 0.7250000000000001,
+      "f1": 0.5674567443633445,
+      "false_positive_rate": 0.08140424783426706,
+      "loss": 0.5533396214525587,
+      "encryption_ms": 1.2681462500268026,
+      "decryption_ms": 1.1596689999748833,
+      "payload_kb": 19.3505859375
+    },
+    {
+      "round": 2,
+      "n_clients": 4,
+      "accuracy": 0.7525000000000001,
+      "f1": 0.6445050452541022,
+      "false_positive_rate": 0.09698130484694142,
+      "loss": 0.5330681721368099,
+      "encryption_ms": 1.2514112499673047,
+      "decryption_ms": 1.2007202499830782,
+      "payload_kb": 19.3505859375
+    },
+    {
+      "round": 3,
+      "n_clients": 4,
+      "accuracy": 0.7737499999999999,
+      "f1": 0.6854336686716194,
+      "false_positive_rate": 0.09729866766424936,
+      "loss": 0.5170160205887127,
+      "encryption_ms": 1.3257669999973132,
+      "decryption_ms": 1.164774249986067,
+      "payload_kb": 19.3505859375
+    },
+    {
+      "round": 4,
+      "n_clients": 4,
+      "accuracy": 0.7725,
+      "f1": 0.6861535694109908,
+      "false_positive_rate": 0.10212787052448716,
+      "loss": 0.5182871191865187,
+      "encryption_ms": 1.2706702499940548,
+      "decryption_ms": 1.2401474999990114,
+      "payload_kb": 19.3505859375
+    },
+    {
+      "round": 5,
+      "n_clients": 4,
+      "accuracy": 0.7737499999999999,
+      "f1": 0.6910371888140978,
+      "false_positive_rate": 0.10636910173386069,
+      "loss": 0.51277933343546,
+      "encryption_ms": 1.3427537500092512,
+      "decryption_ms": 1.2091669999847454,
+      "payload_kb": 19.3505859375
+    },
+    {
+      "round": 6,
+      "n_clients": 4,
+      "accuracy": 0.7725000000000001,
+      "f1": 0.6863674301240397,
+      "false_positive_rate": 0.10008548723227007,
+      "loss": 0.5145577049456916,
+      "encryption_ms": 1.2784079999903497,
+      "decryption_ms": 1.1711762499828637,
+      "payload_kb": 19.3505859375
+    }
+  ],
+  "pqc_benchmark": {
+    "pqc_encrypt_ms_mean": 13.292434600020897,
+    "pqc_encrypt_ms_std": 21.708261123320444,
+    "pqc_decrypt_ms_mean": 2.4639987999762525,
+    "classical_encrypt_ms_mean": 2.513920800015512,
+    "classical_decrypt_ms_mean": 13.026654600025722,
+    "pqc_overhead_factor": 5.287531153353584,
+    "payload_size_kb_mean": 38.3505859375
+  },
+  "adversarial": [
+    {
+      "attack": "Gaussian Noise (\u03c3=0.3)",
+      "classical_clean_acc": 1.0,
+      "classical_adv_acc": 1.0,
+      "classical_acc_drop": 0.0,
+      "classical_clean_f1": 0.9999999949616858,
+      "classical_adv_f1": 0.9999999949616858,
+      "quantum_clean_acc": 0.7716666666666666,
+      "quantum_adv_acc": 0.675,
+      "quantum_acc_drop": 0.09666666666666657,
+      "quantum_clean_f1": 0.7002188134512496,
+      "quantum_adv_f1": 0.5617977479334427,
+      "quantum_advantage_acc": -0.09666666666666657
+    },
+    {
+      "attack": "Gaussian Noise (\u03c3=1.0)",
+      "classical_clean_acc": 1.0,
+      "classical_adv_acc": 0.945,
+      "classical_acc_drop": 0.05500000000000005,
+      "classical_clean_f1": 0.9999999949616858,
+      "classical_adv_f1": 0.9403254922692269,
+      "quantum_clean_acc": 0.7716666666666666,
+      "quantum_adv_acc": 0.55,
+      "quantum_acc_drop": 0.22166666666666657,
+      "quantum_clean_f1": 0.7002188134512496,
+      "quantum_adv_f1": 0.4078947319289589,
+      "quantum_advantage_acc": -0.16666666666666652
+    },
+    {
+      "attack": "Feature Perturbation (30%)",
+      "classical_clean_acc": 1.0,
+      "classical_adv_acc": 0.9966666666666667,
+      "classical_acc_drop": 0.0033333333333332993,
+      "classical_clean_f1": 0.9999999949616858,
+      "classical_adv_f1": 0.9961538411156065,
+      "quantum_clean_acc": 0.7716666666666666,
+      "quantum_adv_acc": 0.655,
+      "quantum_acc_drop": 0.11666666666666659,
+      "quantum_clean_f1": 0.7002188134512496,
+      "quantum_adv_f1": 0.6634146292391037,
+      "quantum_advantage_acc": -0.11333333333333329
+    },
+    {
+      "attack": "Feature Perturbation (60%)",
+      "classical_clean_acc": 1.0,
+      "classical_adv_acc": 0.9916666666666667,
+      "classical_acc_drop": 0.008333333333333304,
+      "classical_clean_f1": 0.9999999949616858,
+      "classical_adv_f1": 0.9903660835939871,
+      "quantum_clean_acc": 0.7716666666666666,
+      "quantum_adv_acc": 0.6533333333333333,
+      "quantum_acc_drop": 0.11833333333333329,
+      "quantum_clean_f1": 0.7002188134512496,
+      "quantum_adv_f1": 0.661237780107004,
+      "quantum_advantage_acc": -0.10999999999999999
+    }
+  ],
+  "label_flip": [
+    {
+      "flip_rate": 0.1,
+      "classical_accuracy": 0.99,
+      "classical_f1": 0.9886363585246644,
+      "quantum_accuracy": 0.71,
+      "quantum_f1": 0.5857142809989796
+    },
+    {
+      "flip_rate": 0.2,
+      "classical_accuracy": 0.985,
+      "classical_f1": 0.9828571377462858,
+      "quantum_accuracy": 0.69,
+      "quantum_f1": 0.49999999586758587
+    },
+    {
+      "flip_rate": 0.3,
+      "classical_accuracy": 0.98,
+      "classical_f1": 0.9770114891432159,
+      "quantum_accuracy": 0.555,
+      "quantum_f1": 0.0
+    }
+  ],
+  "summary": {
+    "classical_final_accuracy": 0.9975,
+    "classical_final_f1": 0.9970310197900085,
+    "classical_final_fpr": 0.0,
+    "quantum_final_accuracy": 0.7725000000000001,
+    "quantum_final_f1": 0.6863674301240397,
+    "quantum_final_fpr": 0.10008548723227007,
+    "avg_pqc_encrypt_ms": 13.292434600020897,
+    "avg_pqc_decrypt_ms": 2.4639987999762525,
+    "pqc_overhead_factor": 5.287531153353584,
+    "n_rounds": 6,
+    "n_clients": 4,
+    "n_qubits": 4
+  }
+}

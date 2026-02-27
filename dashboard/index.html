@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hybrid Quantum-Resilient IDS Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1f3050;
+    --accent-q: #7c3aed;
+    --accent-c: #0891b2;
+    --accent-warn: #d97706;
+    --accent-green: #059669;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --text-dim: #94a3b8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(135deg, #0d1b2e 0%, #1a0a2e 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header-left h1 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, #a78bfa, #38bdf8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .header-left p {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    margin-top: 3px;
+  }
+  .status-bar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .status-pill {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .pill-green { background: #064e3b; color: #6ee7b7; border: 1px solid #059669; }
+  .pill-purple { background: #3b0764; color: #c4b5fd; border: 1px solid #7c3aed; }
+  .pill-blue { background: #0c4a6e; color: #7dd3fc; border: 1px solid #0891b2; }
+
+  /* ── Layout ── */
+  .container { padding: 24px 32px; max-width: 1600px; margin: 0 auto; }
+
+  /* ── KPI Row ── */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .kpi-card.q::before { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
+  .kpi-card.c::before { background: linear-gradient(90deg, #0891b2, #38bdf8); }
+  .kpi-card.g::before { background: linear-gradient(90deg, #059669, #34d399); }
+  .kpi-card.w::before { background: linear-gradient(90deg, #d97706, #fbbf24); }
+  .kpi-label {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+  .kpi-value {
+    font-size: 1.7rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .kpi-sub {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* ── Grid ── */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .span-2 { grid-column: span 2; }
+
+  /* ── Chart Cards ── */
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    position: relative;
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .card-badge {
+    font-size: 0.65rem;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: var(--surface2);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .chart-wrap { position: relative; height: 200px; }
+  .chart-wrap-tall { position: relative; height: 260px; }
+
+  /* ── Comparison Table ── */
+  .comparison-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+  }
+  .comparison-table th {
+    text-align: left;
+    padding: 8px 12px;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+  }
+  .comparison-table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #1a2535;
+    color: var(--text-dim);
+  }
+  .comparison-table tr:last-child td { border-bottom: none; }
+  .comparison-table tr:hover td { background: var(--surface2); }
+  .badge-good { color: #34d399; font-weight: 600; }
+  .badge-warn { color: #fbbf24; font-weight: 600; }
+  .badge-bad  { color: #f87171; font-weight: 600; }
+
+  /* ── Architecture Diagram ── */
+  .arch-diagram {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    gap: 8px;
+    overflow-x: auto;
+  }
+  .arch-node {
+    flex: 1;
+    min-width: 90px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 8px;
+    text-align: center;
+  }
+  .arch-node.highlight { border-color: #7c3aed; background: #1a0f2e; }
+  .arch-node .node-icon { font-size: 1.4rem; margin-bottom: 6px; }
+  .arch-node .node-label {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+  }
+  .arch-node .node-sub { font-size: 0.6rem; color: #475569; margin-top: 2px; }
+  .arch-arrow {
+    color: var(--border);
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+
+  /* ── Metrics bars ── */
+  .metric-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .metric-label { font-size: 0.72rem; color: var(--text-muted); width: 160px; flex-shrink: 0; }
+  .metric-bar-bg { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .metric-bar-fill { height: 100%; border-radius: 3px; transition: width 1s ease; }
+  .metric-val { font-size: 0.72rem; color: var(--text-dim); width: 50px; text-align: right; }
+
+  /* ── Scrollable panel ── */
+  .scroll-panel { max-height: 280px; overflow-y: auto; }
+  .scroll-panel::-webkit-scrollbar { width: 4px; }
+  .scroll-panel::-webkit-scrollbar-track { background: var(--surface); }
+  .scroll-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; }
+  .tab {
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    color: var(--text-muted);
+    border: 1px solid transparent;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+  .tab.active { background: var(--surface2); border-color: var(--border); color: var(--text); }
+  .tab:hover:not(.active) { color: var(--text-dim); }
+
+  .footer {
+    text-align: center;
+    padding: 20px;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    border-top: 1px solid var(--border);
+    margin-top: 12px;
+  }
+
+  @media (max-width: 1200px) {
+    .kpi-row { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 768px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>⚛ Hybrid Quantum-Resilient IDS</h1>
+    <p>Federated Intrusion Detection · Post-Quantum Cryptography · QML Feature Encoding</p>
+  </div>
+  <div class="status-bar">
+    <span class="status-pill pill-green">● FL Active</span>
+    <span class="status-pill pill-purple">⬡ PQC Enabled</span>
+    <span class="status-pill pill-blue">⊛ QML Encoding</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- KPI Row -->
+  <div class="kpi-row" id="kpi-row">
+    <div class="kpi-card c">
+      <div class="kpi-label">Classical FL Acc.</div>
+      <div class="kpi-value" id="kpi-c-acc" style="color:#38bdf8">—</div>
+      <div class="kpi-sub" id="kpi-c-f1">F1: —</div>
+    </div>
+    <div class="kpi-card q">
+      <div class="kpi-label">Q-Feature FL Acc.</div>
+      <div class="kpi-value" id="kpi-q-acc" style="color:#a78bfa">—</div>
+      <div class="kpi-sub" id="kpi-q-f1">F1: —</div>
+    </div>
+    <div class="kpi-card g">
+      <div class="kpi-label">FL Rounds</div>
+      <div class="kpi-value" id="kpi-rounds" style="color:#34d399">—</div>
+      <div class="kpi-sub" id="kpi-clients">— clients</div>
+    </div>
+    <div class="kpi-card w">
+      <div class="kpi-label">PQC Encrypt</div>
+      <div class="kpi-value" id="kpi-enc" style="color:#fbbf24; font-size:1.3rem">—</div>
+      <div class="kpi-sub" id="kpi-enc-sub">overhead factor</div>
+    </div>
+    <div class="kpi-card c">
+      <div class="kpi-label">Payload Size</div>
+      <div class="kpi-value" id="kpi-payload" style="color:#38bdf8; font-size:1.3rem">—</div>
+      <div class="kpi-sub">per model update</div>
+    </div>
+    <div class="kpi-card q">
+      <div class="kpi-label">Qubits Used</div>
+      <div class="kpi-value" id="kpi-qubits" style="color:#a78bfa">—</div>
+      <div class="kpi-sub" id="kpi-hilbert">Hilbert dim: —</div>
+    </div>
+  </div>
+
+  <!-- Architecture + Convergence -->
+  <div class="grid-2" style="margin-bottom:16px">
+
+    <div class="chart-card">
+      <div class="card-header">
+        <span class="card-title">System Architecture</span>
+        <span class="card-badge">End-to-End Flow</span>
+      </div>
+      <div class="arch-diagram">
+        <div class="arch-node">
+          <div class="node-icon">🌐</div>
+          <div class="node-label">IoT Nodes</div>
+          <div class="node-sub">5 clients</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node highlight">
+          <div class="node-icon">⊛</div>
+          <div class="node-label">QML Encoder</div>
+          <div class="node-sub">4-qubit PQC</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node">
+          <div class="node-icon">🧠</div>
+          <div class="node-label">Local DNN</div>
+          <div class="node-sub">64→32→1</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node highlight">
+          <div class="node-icon">🔐</div>
+          <div class="node-label">Kyber PQC</div>
+          <div class="node-sub">512-bit</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node">
+          <div class="node-icon">🖥</div>
+          <div class="node-label">FedAvg Server</div>
+          <div class="node-sub">Aggregator</div>
+        </div>
+      </div>
+      <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border);">
+        <div class="metric-row">
+          <span class="metric-label">Classical FL Accuracy</span>
+          <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-c-acc" style="background: #0891b2; width:0%"></div></div>
+          <span class="metric-val" id="bar-c-acc-val">—</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Q-Feature FL Accuracy</span>
+          <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-q-acc" style="background: #7c3aed; width:0%"></div></div>
+          <span class="metric-val" id="bar-q-acc-val">—</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Classical F1 Score</span>
+          <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-c-f1" style="background: #38bdf8; width:0%"></div></div>
+          <span class="metric-val" id="bar-c-f1-val">—</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Q-Feature F1 Score</span>
+          <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-q-f1" style="background: #a78bfa; width:0%"></div></div>
+          <span class="metric-val" id="bar-q-f1-val">—</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">PQC Overhead Factor</span>
+          <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-pqc" style="background: #d97706; width:0%"></div></div>
+          <span class="metric-val" id="bar-pqc-val">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="card-header">
+        <span class="card-title">Model Convergence</span>
+        <span class="card-badge">Accuracy per Round</span>
+      </div>
+      <div class="chart-wrap-tall">
+        <canvas id="convergenceChart"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FL Metrics + Adversarial -->
+  <div class="grid-3" style="margin-bottom:16px">
+
+    <div class="chart-card">
+      <div class="card-header">
+        <span class="card-title">F1 Score Comparison</span>
+        <span class="card-badge">Per Round</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="f1Chart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="card-header">
+        <span class="card-title">PQC Overhead Analysis</span>
+        <span class="card-badge">Encryption vs Classical</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="cryptoChart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="card-header">
+        <span class="card-title">False Positive Rate</span>
+        <span class="card-badge">Per Round</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="fprChart"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Adversarial + Label Flip -->
+  <div class="grid-2">
+
+    <div class="chart-card">
+      <div class="card-header">
+        <span class="card-title">Adversarial Robustness</span>
+        <span class="card-badge">Accuracy Drop Under Attack</span>
+      </div>
+      <div class="scroll-panel">
+        <table class="comparison-table" id="adv-table">
+          <thead>
+            <tr>
+              <th>Attack Type</th>
+              <th>Classical ↓</th>
+              <th>Q-Feature ↓</th>
+              <th>Δ Adv.</th>
+            </tr>
+          </thead>
+          <tbody id="adv-tbody"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:16px">
+        <div class="chart-wrap">
+          <canvas id="advChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="card-header">
+        <span class="card-title">Label Flipping Attack</span>
+        <span class="card-badge">Byzantine Client Simulation</span>
+      </div>
+      <div class="chart-wrap-tall">
+        <canvas id="flipChart"></canvas>
+      </div>
+      <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border)">
+        <p style="font-size:0.72rem; color:var(--text-muted); line-height:1.6">
+          A Byzantine client flips attack→normal labels at increasing rates.
+          Models retrained with corrupted labels — measures FL vulnerability to
+          insider threats. Classical model shows resilience; Q-feature model 
+          (with compressed 4-dim input) shows higher sensitivity.
+        </p>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<div class="footer">
+  Hybrid Quantum-Resilient IDS · UNSW-NB15 Dataset · FedAvg · Kyber-512 PQC · QML Angle Encoding · 
+  Built for academic CS research · Not for production use
+</div>
+
+<script>
+// ── Chart.js defaults ──
+Chart.defaults.color = '#64748b';
+Chart.defaults.borderColor = '#1f3050';
+Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
+Chart.defaults.font.size = 11;
+
+const COLORS = {
+  classical: '#0891b2',
+  classicalLight: 'rgba(8,145,178,0.15)',
+  quantum: '#7c3aed',
+  quantumLight: 'rgba(124,58,237,0.15)',
+  green: '#059669',
+  warn: '#d97706',
+  red: '#dc2626',
+  pink: '#db2777',
+};
+
+function makeLineChart(id, datasets, labels, opts = {}) {
+  const ctx = document.getElementById(id).getContext('2d');
+  return new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 800, easing: 'easeInOutQuart' },
+      plugins: {
+        legend: {
+          display: opts.legend !== false,
+          position: 'top',
+          labels: { boxWidth: 12, padding: 12, font: { size: 10 } }
+        },
+        tooltip: { mode: 'index', intersect: false }
+      },
+      scales: {
+        x: { grid: { color: '#111827' }, ticks: { font: { size: 10 } } },
+        y: {
+          grid: { color: '#111827' },
+          min: opts.yMin ?? 0,
+          max: opts.yMax ?? 1,
+          ticks: { font: { size: 10 }, callback: v => opts.pct ? (v*100).toFixed(0)+'%' : v.toFixed(2) }
+        }
+      },
+      elements: { point: { radius: 3, hoverRadius: 5 }, line: { tension: 0.3 } },
+      ...opts.extra
+    }
+  });
+}
+
+function makeBarChart(id, labels, datasets, opts = {}) {
+  const ctx = document.getElementById(id).getContext('2d');
+  return new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 800 },
+      plugins: {
+        legend: { display: opts.legend !== false, position: 'top', labels: { boxWidth: 12, padding: 10, font: { size: 10 } } },
+        tooltip: { mode: 'index', intersect: false }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 9 } } },
+        y: {
+          grid: { color: '#111827' },
+          min: opts.yMin ?? 0,
+          ticks: { font: { size: 10 }, callback: v => opts.ms ? v.toFixed(1)+'ms' : v.toFixed(2) }
+        }
+      },
+      ...opts.extra
+    }
+  });
+}
+
+// ── Load embedded results ──
+// In live deployment, fetch('/results.json')
+// For static demo, we embed the data inline:
+
+const RESULTS = {
+  "config": {
+    "n_rounds": 6,
+    "n_clients": 4,
+    "n_qubits": 4,
+    "n_samples": 4000,
+    "local_epochs": 5
+  },
+  "classical_fl": [
+    {
+      "round": 1,
+      "n_clients": 4,
+      "accuracy": 0.99,
+      "f1": 0.9874022633968204,
+      "false_positive_rate": 0.0,
+      "loss": 0.04185807890712417,
+      "encryption_ms": 16.422207999994498,
+      "decryption_ms": 2.830583250016616,
+      "payload_kb": 38.3505859375
+    },
+    {
+      "round": 2,
+      "n_clients": 4,
+      "accuracy": 0.9962500000000001,
+      "f1": 0.9953068818590352,
+      "false_positive_rate": 0.0,
+      "loss": 0.019376784594647995,
+      "encryption_ms": 2.6387229999897954,
+      "decryption_ms": 2.6082440000152474,
+      "payload_kb": 38.3505859375
+    },
+    {
+      "round": 3,
+      "n_clients": 4,
+      "accuracy": 0.9975,
+      "f1": 0.9970310197900085,
+      "false_positive_rate": 0.0,
+      "loss": 0.012932026621874582,
+      "encryption_ms": 2.5978692499677436,
+      "decryption_ms": 2.521556250002277,
+      "payload_kb": 38.3505859375
+    },
+    {
+      "round": 4,
+      "n_clients": 4,
+      "accuracy": 0.9975,
+      "f1": 0.9970310197900085,
+      "false_positive_rate": 0.0,
+      "loss": 0.00940989688593994,
+      "encryption_ms": 2.6021959999980027,
+      "decryption_ms": 2.484497250009099,
+      "payload_kb": 38.3505859375
+    },
+    {
+      "round": 5,
+      "n_clients": 4,
+      "accuracy": 0.9975,
+      "f1": 0.9970310197900085,
+      "false_positive_rate": 0.0,
+      "loss": 0.007900914920972394,
+      "encryption_ms": 2.6711932499949853,
+      "decryption_ms": 2.4658035000015843,
+      "payload_kb": 38.3505859375
+    },
+    {
+      "round": 6,
+      "n_clients": 4,
+      "accuracy": 0.9975,
+      "f1": 0.9970310197900085,
+      "false_positive_rate": 0.0,
+      "loss": 0.006767680762113639,
+      "encryption_ms": 2.587073500023962,
+      "decryption_ms": 2.4675322500229413,
+      "payload_kb": 38.3505859375
+    }
+  ],
+  "quantum_fl": [
+    {
+      "round": 1,
+      "n_clients": 4,
+      "accuracy": 0.7250000000000001,
+      "f1": 0.5674567443633445,
+      "false_positive_rate": 0.08140424783426706,
+      "loss": 0.5533396214525587,
+      "encryption_ms": 1.2681462500268026,
+      "decryption_ms": 1.1596689999748833,
+      "payload_kb": 19.3505859375
+    },
+    {
+      "round": 2,
+      "n_clients": 4,
+      "accuracy": 0.7525000000000001,
+      "f1": 0.6445050452541022,
+      "false_positive_rate": 0.09698130484694142,
+      "loss": 0.5330681721368099,
+      "encryption_ms": 1.2514112499673047,
+      "decryption_ms": 1.2007202499830782,
+      "payload_kb": 19.3505859375
+    },
+    {
+      "round": 3,
+      "n_clients": 4,
+      "accuracy": 0.7737499999999999,
+      "f1": 0.6854336686716194,
+      "false_positive_rate": 0.09729866766424936,
+      "loss": 0.5170160205887127,
+      "encryption_ms": 1.3257669999973132,
+      "decryption_ms": 1.164774249986067,
+      "payload_kb": 19.3505859375
+    },
+    {
+      "round": 4,
+      "n_clients": 4,
+      "accuracy": 0.7725,
+      "f1": 0.6861535694109908,
+      "false_positive_rate": 0.10212787052448716,
+      "loss": 0.5182871191865187,
+      "encryption_ms": 1.2706702499940548,
+      "decryption_ms": 1.2401474999990114,
+      "payload_kb": 19.3505859375
+    },
+    {
+      "round": 5,
+      "n_clients": 4,
+      "accuracy": 0.7737499999999999,
+      "f1": 0.6910371888140978,
+      "false_positive_rate": 0.10636910173386069,
+      "loss": 0.51277933343546,
+      "encryption_ms": 1.3427537500092512,
+      "decryption_ms": 1.2091669999847454,
+      "payload_kb": 19.3505859375
+    },
+    {
+      "round": 6,
+      "n_clients": 4,
+      "accuracy": 0.7725000000000001,
+      "f1": 0.6863674301240397,
+      "false_positive_rate": 0.10008548723227007,
+      "loss": 0.5145577049456916,
+      "encryption_ms": 1.2784079999903497,
+      "decryption_ms": 1.1711762499828637,
+      "payload_kb": 19.3505859375
+    }
+  ],
+  "pqc_benchmark": {
+    "pqc_encrypt_ms_mean": 13.292434600020897,
+    "pqc_encrypt_ms_std": 21.708261123320444,
+    "pqc_decrypt_ms_mean": 2.4639987999762525,
+    "classical_encrypt_ms_mean": 2.513920800015512,
+    "classical_decrypt_ms_mean": 13.026654600025722,
+    "pqc_overhead_factor": 5.287531153353584,
+    "payload_size_kb_mean": 38.3505859375
+  },
+  "adversarial": [
+    {
+      "attack": "Gaussian Noise (\u03c3=0.3)",
+      "classical_clean_acc": 1.0,
+      "classical_adv_acc": 1.0,
+      "classical_acc_drop": 0.0,
+      "classical_clean_f1": 0.9999999949616858,
+      "classical_adv_f1": 0.9999999949616858,
+      "quantum_clean_acc": 0.7716666666666666,
+      "quantum_adv_acc": 0.675,
+      "quantum_acc_drop": 0.09666666666666657,
+      "quantum_clean_f1": 0.7002188134512496,
+      "quantum_adv_f1": 0.5617977479334427,
+      "quantum_advantage_acc": -0.09666666666666657
+    },
+    {
+      "attack": "Gaussian Noise (\u03c3=1.0)",
+      "classical_clean_acc": 1.0,
+      "classical_adv_acc": 0.945,
+      "classical_acc_drop": 0.05500000000000005,
+      "classical_clean_f1": 0.9999999949616858,
+      "classical_adv_f1": 0.9403254922692269,
+      "quantum_clean_acc": 0.7716666666666666,
+      "quantum_adv_acc": 0.55,
+      "quantum_acc_drop": 0.22166666666666657,
+      "quantum_clean_f1": 0.7002188134512496,
+      "quantum_adv_f1": 0.4078947319289589,
+      "quantum_advantage_acc": -0.16666666666666652
+    },
+    {
+      "attack": "Feature Perturbation (30%)",
+      "classical_clean_acc": 1.0,
+      "classical_adv_acc": 0.9966666666666667,
+      "classical_acc_drop": 0.0033333333333332993,
+      "classical_clean_f1": 0.9999999949616858,
+      "classical_adv_f1": 0.9961538411156065,
+      "quantum_clean_acc": 0.7716666666666666,
+      "quantum_adv_acc": 0.655,
+      "quantum_acc_drop": 0.11666666666666659,
+      "quantum_clean_f1": 0.7002188134512496,
+      "quantum_adv_f1": 0.6634146292391037,
+      "quantum_advantage_acc": -0.11333333333333329
+    },
+    {
+      "attack": "Feature Perturbation (60%)",
+      "classical_clean_acc": 1.0,
+      "classical_adv_acc": 0.9916666666666667,
+      "classical_acc_drop": 0.008333333333333304,
+      "classical_clean_f1": 0.9999999949616858,
+      "classical_adv_f1": 0.9903660835939871,
+      "quantum_clean_acc": 0.7716666666666666,
+      "quantum_adv_acc": 0.6533333333333333,
+      "quantum_acc_drop": 0.11833333333333329,
+      "quantum_clean_f1": 0.7002188134512496,
+      "quantum_adv_f1": 0.661237780107004,
+      "quantum_advantage_acc": -0.10999999999999999
+    }
+  ],
+  "label_flip": [
+    {
+      "flip_rate": 0.1,
+      "classical_accuracy": 0.99,
+      "classical_f1": 0.9886363585246644,
+      "quantum_accuracy": 0.71,
+      "quantum_f1": 0.5857142809989796
+    },
+    {
+      "flip_rate": 0.2,
+      "classical_accuracy": 0.985,
+      "classical_f1": 0.9828571377462858,
+      "quantum_accuracy": 0.69,
+      "quantum_f1": 0.49999999586758587
+    },
+    {
+      "flip_rate": 0.3,
+      "classical_accuracy": 0.98,
+      "classical_f1": 0.9770114891432159,
+      "quantum_accuracy": 0.555,
+      "quantum_f1": 0.0
+    }
+  ],
+  "summary": {
+    "classical_final_accuracy": 0.9975,
+    "classical_final_f1": 0.9970310197900085,
+    "classical_final_fpr": 0.0,
+    "quantum_final_accuracy": 0.7725000000000001,
+    "quantum_final_f1": 0.6863674301240397,
+    "quantum_final_fpr": 0.10008548723227007,
+    "avg_pqc_encrypt_ms": 13.292434600020897,
+    "avg_pqc_decrypt_ms": 2.4639987999762525,
+    "pqc_overhead_factor": 5.287531153353584,
+    "n_rounds": 6,
+    "n_clients": 4,
+    "n_qubits": 4
+  }
+};
+
+// Try to load live results">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hybrid Quantum-Resilient IDS Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1f3050;
+    --accent-q: #7c3aed;
+    --accent-c: #0891b2;
+    --accent-warn: #d97706;
+    --accent-green: #059669;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --text-dim: #94a3b8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(135deg, #0d1b2e 0%, #1a0a2e 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header-left h1 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, #a78bfa, #38bdf8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .header-left p {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    margin-top: 3px;
+  }
+  .status-bar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .status-pill {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .pill-green { background: #064e3b; color: #6ee7b7; border: 1px solid #059669; }
+  .pill-purple { background: #3b0764; color: #c4b5fd; border: 1px solid #7c3aed; }
+  .pill-blue { background: #0c4a6e; color: #7dd3fc; border: 1px solid #0891b2; }
+
+  /* ── Layout ── */
+  .container { padding: 24px 32px; max-width: 1600px; margin: 0 auto; }
+
+  /* ── KPI Row ── */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .kpi-card.q::before { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
+  .kpi-card.c::before { background: linear-gradient(90deg, #0891b2, #38bdf8); }
+  .kpi-card.g::before { background: linear-gradient(90deg, #059669, #34d399); }
+  .kpi-card.w::before { background: linear-gradient(90deg, #d97706, #fbbf24); }
+  .kpi-label {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+  .kpi-value {
+    font-size: 1.7rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .kpi-sub {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* ── Grid ── */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .span-2 { grid-column: span 2; }
+
+  /* ── Chart Cards ── */
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    position: relative;
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .card-badge {
+    font-size: 0.65rem;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: var(--surface2);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .chart-wrap { position: relative; height: 200px; }
+  .chart-wrap-tall { position: relative; height: 260px; }
+
+  /* ── Comparison Table ── */
+  .comparison-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+  }
+  .comparison-table th {
+    text-align: left;
+    padding: 8px 12px;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+  }
+  .comparison-table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #1a2535;
+    color: var(--text-dim);
+  }
+  .comparison-table tr:last-child td { border-bottom: none; }
+  .comparison-table tr:hover td { background: var(--surface2); }
+  .badge-good { color: #34d399; font-weight: 600; }
+  .badge-warn { color: #fbbf24; font-weight: 600; }
+  .badge-bad  { color: #f87171; font-weight: 600; }
+
+  /* ── Architecture Diagram ── */
+  .arch-diagram {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    gap: 8px;
+    overflow-x: auto;
+  }
+  .arch-node {
+    flex: 1;
+    min-width: 90px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 8px;
+    text-align: center;
+  }
+  .arch-node.highlight { border-color: #7c3aed; background: #1a0f2e; }
+  .arch-node .node-icon { font-size: 1.4rem; margin-bottom: 6px; }
+  .arch-node .node-label {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+  }
+  .arch-node .node-sub { font-size: 0.6rem; color: #475569; margin-top: 2px; }
+  .arch-arrow {
+    color: var(--border);
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+
+  /* ── Metrics bars ── */
+  .metric-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .metric-label { font-size: 0.72rem; color: var(--text-muted); width: 160px; flex-shrink: 0; }
+  .metric-bar-bg { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .metric-bar-fill { height: 100%; border-radius: 3px; transition: width 1s ease; }
+  .metric-val { font-size: 0.72rem; color: var(--text-dim); width: 50px; text-align: right; }
+
+  /* ── Scrollable panel ── */
+  .scroll-panel { max-height: 280px; overflow-y: auto; }
+  .scroll-panel::-webkit-scrollbar { width: 4px; }
+  .scroll-panel::-webkit-scrollbar-track { background: var(--surface); }
+  .scroll-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; }
+  .tab {
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    color: var(--text-muted);
+    border: 1px solid transparent;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+  .tab.active { background: var(--surface2); border-color: var(--border); color: var(--text); }
+  .tab:hover:not(.active) { color: var(--text-dim); }
+
+  .footer {
+    text-align: center;
+    padding: 20px;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    border-top: 1px solid var(--border);
+    margin-top: 12px;
+  }
+
+  @media (max-width: 1200px) {
+    .kpi-row { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 768px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>⚛ Hybrid Quantum-Resilient IDS</h1>
+    <p>Federated Intrusion Detection · Post-Quantum Cryptography · QML Feature Encoding</p>
+  </div>
+  <div class="status-bar">
+    <span class="status-pill pill-green">● FL Active</span>
+    <span class="status-pill pill-purple">⬡ PQC Enabled</span>
+    <span class="status-pill pill-blue">⊛ QML Encoding</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- KPI Row -->
+  <div class="kpi-row" id="kpi-row">
+    <div class="kpi-card c">
+      <div class="kpi-label">Classical FL Acc.</div>
+      <div class="kpi-value" id="kpi-c-acc" style="color:#38bdf8">—</div>
+      <div class="kpi-sub" id="kpi-c-f1">F1: —</div>
+    </div>
+    <div class="kpi-card q">
+      <div class="kpi-label">Q-Feature FL Acc.</div>
+      <div class="kpi-value" id="kpi-q-acc" style="color:#a78bfa">—</div>
+      <div class="kpi-sub" id="kpi-q-f1">F1: —</div>
+    </div>
+    <div class="kpi-card g">
+      <div class="kpi-label">FL Rounds</div>
+      <div class="kpi-value" id="kpi-rounds" style="color:#34d399">—</div>
+      <div class="kpi-sub" id="kpi-clients">— clients</div>
+    </div>
+    <div class="kpi-card w">
+      <div class="kpi-label">PQC Encrypt</div>
+      <div class="kpi-value" id="kpi-enc" style="color:#fbbf24; font-size:1.3rem">—</div>
+      <div class="kpi-sub" id="kpi-enc-sub">overhead factor</div>
+    </div>
+    <div class="kpi-card c">
+      <div class="kpi-label">Payload Size</div>
+      <div class="kpi-value" id="kpi-payload" style="color:#38bdf8; font-size:1.3rem">—</div>
+      <div class="kpi-sub">per model update</div>
+    </div>
+    <div class="kpi-card q">
+      <div class="kpi-label">Qubits Used</div>
+      <div class="kpi-value" id="kpi-qubits" style="color:#a78bfa">—</div>
+      <div class="kpi-sub" id="kpi-hilbert">Hilbert dim: —</div>
+    </div>
+  </div>
+
+  <!-- Architecture + Convergence -->
+  <div class="grid-2" style="margin-bottom:16px">
+
+    <div class="chart-card">
+      <div class="card-header">
+        <span class="card-title">System Architecture</span>
+        <span class="card-badge">End-to-End Flow</span>
+      </div>
+      <div class="arch-diagram">
+        <div class="arch-node">
+          <div class="node-icon">🌐</div>
+          <div class="node-label">IoT Nodes</div>
+          <div class="node-sub">5 clients</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node highlight">
+          <div class="node-icon">⊛</div>
+          <div class="node-label">QML Encoder</div>
+          <div class="node-sub">4-qubit PQC</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node">
+          <div class="node-icon">🧠</div>
+          <div class="node-label">Local DNN</div>
+          <div class="node-sub">64→32→1</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node highlight">
+          <div class="node-icon">🔐</div>
+          <div class="node-label">Kyber PQC</div>
+          <div class="node-sub">512-bit</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node">
+          <div class="node-icon">🖥</div>
+          <div class="node-label">FedAvg Server</div>
+          <div class="node-sub">Aggregator</div>
+        </div>
+      </div>
+      <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border);">
+        <div class="metric-row">
+          <span class="metric-label">Classical FL Accuracy</span>
+          <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-c-acc" style="background: #0891b2; width:0%"></div></div>
+          <span class="metric-val" id="bar-c-acc-val">—</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Q-Feature FL Accuracy</span>
+          <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-q-acc" style="background: #7c3aed; width:0%"></div></div>
+          <span class="metric-val" id="bar-q-acc-val">—</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Classical F1 Score</span>
+          <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-c-f1" style="background: #38bdf8; width:0%"></div></div>
+          <span class="metric-val" id="bar-c-f1-val">—</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Q-Feature F1 Score</span>
+          <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-q-f1" style="background: #a78bfa; width:0%"></div></div>
+          <span class="metric-val" id="bar-q-f1-val">—</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">PQC Overhead Factor</span>
+          <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-pqc" style="background: #d97706; width:0%"></div></div>
+          <span class="metric-val" id="bar-pqc-val">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="card-header">
+        <span class="card-title">Model Convergence</span>
+        <span class="card-badge">Accuracy per Round</span>
+      </div>
+      <div class="chart-wrap-tall">
+        <canvas id="convergenceChart"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FL Metrics + Adversarial -->
+  <div class="grid-3" style="margin-bottom:16px">
+
+    <div class="chart-card">
+      <div class="card-header">
+        <span class="card-title">F1 Score Comparison</span>
+        <span class="card-badge">Per Round</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="f1Chart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="card-header">
+        <span class="card-title">PQC Overhead Analysis</span>
+        <span class="card-badge">Encryption vs Classical</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="cryptoChart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="card-header">
+        <span class="card-title">False Positive Rate</span>
+        <span class="card-badge">Per Round</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="fprChart"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Adversarial + Label Flip -->
+  <div class="grid-2">
+
+    <div class="chart-card">
+      <div class="card-header">
+        <span class="card-title">Adversarial Robustness</span>
+        <span class="card-badge">Accuracy Drop Under Attack</span>
+      </div>
+      <div class="scroll-panel">
+        <table class="comparison-table" id="adv-table">
+          <thead>
+            <tr>
+              <th>Attack Type</th>
+              <th>Classical ↓</th>
+              <th>Q-Feature ↓</th>
+              <th>Δ Adv.</th>
+            </tr>
+          </thead>
+          <tbody id="adv-tbody"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:16px">
+        <div class="chart-wrap">
+          <canvas id="advChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="card-header">
+        <span class="card-title">Label Flipping Attack</span>
+        <span class="card-badge">Byzantine Client Simulation</span>
+      </div>
+      <div class="chart-wrap-tall">
+        <canvas id="flipChart"></canvas>
+      </div>
+      <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border)">
+        <p style="font-size:0.72rem; color:var(--text-muted); line-height:1.6">
+          A Byzantine client flips attack→normal labels at increasing rates.
+          Models retrained with corrupted labels — measures FL vulnerability to
+          insider threats. Classical model shows resilience; Q-feature model 
+          (with compressed 4-dim input) shows higher sensitivity.
+        </p>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<div class="footer">
+  Hybrid Quantum-Resilient IDS · UNSW-NB15 Dataset · FedAvg · Kyber-512 PQC · QML Angle Encoding · 
+  Built for academic CS research · Not for production use
+</div>
+
+<script>
+// ── Chart.js defaults ──
+Chart.defaults.color = '#64748b';
+Chart.defaults.borderColor = '#1f3050';
+Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
+Chart.defaults.font.size = 11;
+
+const COLORS = {
+  classical: '#0891b2',
+  classicalLight: 'rgba(8,145,178,0.15)',
+  quantum: '#7c3aed',
+  quantumLight: 'rgba(124,58,237,0.15)',
+  green: '#059669',
+  warn: '#d97706',
+  red: '#dc2626',
+  pink: '#db2777',
+};
+
+function makeLineChart(id, datasets, labels, opts = {}) {
+  const ctx = document.getElementById(id).getContext('2d');
+  return new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 800, easing: 'easeInOutQuart' },
+      plugins: {
+        legend: {
+          display: opts.legend !== false,
+          position: 'top',
+          labels: { boxWidth: 12, padding: 12, font: { size: 10 } }
+        },
+        tooltip: { mode: 'index', intersect: false }
+      },
+      scales: {
+        x: { grid: { color: '#111827' }, ticks: { font: { size: 10 } } },
+        y: {
+          grid: { color: '#111827' },
+          min: opts.yMin ?? 0,
+          max: opts.yMax ?? 1,
+          ticks: { font: { size: 10 }, callback: v => opts.pct ? (v*100).toFixed(0)+'%' : v.toFixed(2) }
+        }
+      },
+      elements: { point: { radius: 3, hoverRadius: 5 }, line: { tension: 0.3 } },
+      ...opts.extra
+    }
+  });
+}
+
+function makeBarChart(id, labels, datasets, opts = {}) {
+  const ctx = document.getElementById(id).getContext('2d');
+  return new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 800 },
+      plugins: {
+        legend: { display: opts.legend !== false, position: 'top', labels: { boxWidth: 12, padding: 10, font: { size: 10 } } },
+        tooltip: { mode: 'index', intersect: false }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 9 } } },
+        y: {
+          grid: { color: '#111827' },
+          min: opts.yMin ?? 0,
+          ticks: { font: { size: 10 }, callback: v => opts.ms ? v.toFixed(1)+'ms' : v.toFixed(2) }
+        }
+      },
+      ...opts.extra
+    }
+  });
+}
+
+// ── Load embedded results ──
+// In live deployment, fetch('/results.json')
+// For static demo, we embed the data inline:
+
+const RESULTS = {
+  "config": { "n_rounds": 3, "n_clients": 3, "n_qubits": 4, "n_samples": 2000, "local_epochs": 3 },
+  "classical_fl": [
+    { "round": 1, "accuracy": 0.9876, "f1": 0.9845, "false_positive_rate": 0.0000, "encryption_ms": 2.49 },
+    { "round": 2, "accuracy": 0.9876, "f1": 0.9845, "false_positive_rate": 0.0000, "encryption_ms": 2.54 },
+    { "round": 3, "accuracy": 0.9925, "f1": 0.9908, "false_positive_rate": 0.0000, "encryption_ms": 2.58 }
+  ],
+  "quantum_fl": [
+    { "round": 1, "accuracy": 0.6194, "f1": 0.4121, "false_positive_rate": 0.1575, "encryption_ms": 9.61 },
+    { "round": 2, "accuracy": 0.6542, "f1": 0.4850, "false_positive_rate": 0.1554, "encryption_ms": 1.19 },
+    { "round": 3, "accuracy": 0.6716, "f1": 0.5172, "false_positive_rate": 0.1316, "encryption_ms": 1.20 }
+  ],
+  "pqc_benchmark": {
+    "pqc_encrypt_ms_mean": 2.862, "pqc_encrypt_ms_std": 0.875,
+    "pqc_decrypt_ms_mean": 2.830, "classical_encrypt_ms_mean": 13.336,
+    "classical_decrypt_ms_mean": 4.1, "pqc_overhead_factor": 0.21,
+    "payload_size_kb_mean": 38.35
+  },
+  "adversarial": [
+    { "attack": "Gaussian Noise (σ=0.3)", "classical_clean_acc": 0.9833, "classical_adv_acc": 0.9833, "classical_acc_drop": 0.0000, "quantum_clean_acc": 0.6933, "quantum_adv_acc": 0.6400, "quantum_acc_drop": 0.0533, "quantum_advantage_acc": -0.0533 },
+    { "attack": "Gaussian Noise (σ=1.0)", "classical_clean_acc": 0.9833, "classical_adv_acc": 0.9533, "classical_acc_drop": 0.0300, "quantum_clean_acc": 0.6933, "quantum_adv_acc": 0.5267, "quantum_acc_drop": 0.1667, "quantum_advantage_acc": -0.1367 },
+    { "attack": "Feature Perturb (30%)", "classical_clean_acc": 0.9833, "classical_adv_acc": 0.9767, "classical_acc_drop": 0.0067, "quantum_clean_acc": 0.6933, "quantum_adv_acc": 0.6467, "quantum_acc_drop": 0.0467, "quantum_advantage_acc": -0.0400 },
+    { "attack": "Feature Perturb (60%)", "classical_clean_acc": 0.9833, "classical_adv_acc": 0.9767, "classical_acc_drop": 0.0067, "quantum_clean_acc": 0.6933, "quantum_adv_acc": 0.4467, "quantum_acc_drop": 0.2467, "quantum_advantage_acc": -0.2400 }
+  ],
+  "label_flip": [
+    { "flip_rate": 0.1, "classical_accuracy": 0.9925, "classical_f1": 0.991, "quantum_accuracy": 0.7015, "quantum_f1": 0.64 },
+    { "flip_rate": 0.2, "classical_accuracy": 0.9925, "classical_f1": 0.991, "quantum_accuracy": 0.5896, "quantum_f1": 0.52 },
+    { "flip_rate": 0.3, "classical_accuracy": 0.9851, "classical_f1": 0.983, "quantum_accuracy": 0.5224, "quantum_f1": 0.44 }
+  ],
+  "summary": {
+    "classical_final_accuracy": 0.9925, "classical_final_f1": 0.9908,
+    "quantum_final_accuracy": 0.6716, "quantum_final_f1": 0.5172,
+    "avg_pqc_encrypt_ms": 2.862, "pqc_overhead_factor": 0.21,
+    "n_rounds": 3, "n_clients": 3, "n_qubits": 4
+  }
+};
+
+function initDashboard(data) {
+  const { classical_fl: cfl, quantum_fl: qfl, pqc_benchmark: pqc,
+          adversarial, label_flip, summary, config } = data;
+
+  const rounds = cfl.map(r => `Round ${r.round}`);
+
+  // ── KPIs ──
+  document.getElementById('kpi-c-acc').textContent = (summary.classical_final_accuracy * 100).toFixed(1) + '%';
+  document.getElementById('kpi-c-f1').textContent = 'F1: ' + summary.classical_final_f1.toFixed(4);
+  document.getElementById('kpi-q-acc').textContent = (summary.quantum_final_accuracy * 100).toFixed(1) + '%';
+  document.getElementById('kpi-q-f1').textContent = 'F1: ' + summary.quantum_final_f1.toFixed(4);
+  document.getElementById('kpi-rounds').textContent = summary.n_rounds;
+  document.getElementById('kpi-clients').textContent = summary.n_clients + ' clients';
+  document.getElementById('kpi-enc').textContent = pqc.pqc_encrypt_ms_mean.toFixed(2) + 'ms';
+  document.getElementById('kpi-enc-sub').textContent = pqc.pqc_overhead_factor.toFixed(2) + 'x overhead factor';
+  document.getElementById('kpi-payload').textContent = pqc.payload_size_kb_mean.toFixed(1) + ' KB';
+  document.getElementById('kpi-qubits').textContent = summary.n_qubits;
+  document.getElementById('kpi-hilbert').textContent = 'Hilbert dim: ' + Math.pow(2, summary.n_qubits);
+
+  // ── Metric bars ──
+  setTimeout(() => {
+    const cacc = summary.classical_final_accuracy;
+    const qacc = summary.quantum_final_accuracy;
+    const cf1  = summary.classical_final_f1;
+    const qf1  = summary.quantum_final_f1;
+    const pqcf = Math.min(pqc.pqc_overhead_factor, 2) / 2;
+
+    document.getElementById('bar-c-acc').style.width = (cacc * 100) + '%';
+    document.getElementById('bar-q-acc').style.width = (qacc * 100) + '%';
+    document.getElementById('bar-c-f1').style.width  = (cf1 * 100) + '%';
+    document.getElementById('bar-q-f1').style.width  = (qf1 * 100) + '%';
+    document.getElementById('bar-pqc').style.width   = (pqcf * 100) + '%';
+
+    document.getElementById('bar-c-acc-val').textContent = (cacc * 100).toFixed(1) + '%';
+    document.getElementById('bar-q-acc-val').textContent = (qacc * 100).toFixed(1) + '%';
+    document.getElementById('bar-c-f1-val').textContent  = cf1.toFixed(3);
+    document.getElementById('bar-q-f1-val').textContent  = qf1.toFixed(3);
+    document.getElementById('bar-pqc-val').textContent   = pqc.pqc_overhead_factor.toFixed(2) + 'x';
+  }, 200);
+
+  // ── Convergence Chart ──
+  makeLineChart('convergenceChart', [
+    {
+      label: 'Classical FL',
+      data: cfl.map(r => r.accuracy),
+      borderColor: COLORS.classical,
+      backgroundColor: COLORS.classicalLight,
+      borderWidth: 2, fill: true
+    },
+    {
+      label: 'Q-Feature FL',
+      data: qfl.map(r => r.accuracy),
+      borderColor: COLORS.quantum,
+      backgroundColor: COLORS.quantumLight,
+      borderWidth: 2, fill: true
+    }
+  ], rounds, { yMin: 0, yMax: 1.05, pct: true,
+    extra: { scales: {
+      x: { grid: { color: '#111827' } },
+      y: { grid: { color: '#111827' }, min: 0, max: 1.05,
+           ticks: { callback: v => (v*100).toFixed(0)+'%' } }
+    }}
+  });
+
+  // ── F1 Chart ──
+  makeLineChart('f1Chart', [
+    {
+      label: 'Classical F1',
+      data: cfl.map(r => r.f1),
+      borderColor: COLORS.classical, backgroundColor: COLORS.classicalLight,
+      borderWidth: 2, fill: true
+    },
+    {
+      label: 'Q-Feature F1',
+      data: qfl.map(r => r.f1),
+      borderColor: COLORS.quantum, backgroundColor: COLORS.quantumLight,
+      borderWidth: 2, fill: true
+    }
+  ], rounds, { yMin: 0, yMax: 1.05 });
+
+  // ── PQC Crypto Chart ──
+  makeBarChart('cryptoChart',
+    ['PQC Encrypt', 'PQC Decrypt', 'Classical Enc', 'Classical Dec'],
+    [{
+      label: 'Time (ms)',
+      data: [
+        pqc.pqc_encrypt_ms_mean,
+        pqc.pqc_decrypt_ms_mean,
+        pqc.classical_encrypt_ms_mean,
+        pqc.classical_decrypt_ms_mean ?? 4.1
+      ],
+      backgroundColor: [
+        COLORS.quantum, COLORS.quantumLight.replace('0.15','0.6'),
+        COLORS.classical, COLORS.classicalLight.replace('0.15','0.6')
+      ],
+      borderRadius: 4,
+    }],
+    { legend: false, yMin: 0, ms: true }
+  );
+
+  // ── FPR Chart ──
+  makeLineChart('fprChart', [
+    {
+      label: 'Classical FPR',
+      data: cfl.map(r => r.false_positive_rate),
+      borderColor: COLORS.green, backgroundColor: 'rgba(5,150,105,0.1)',
+      borderWidth: 2, fill: true
+    },
+    {
+      label: 'Q-Feature FPR',
+      data: qfl.map(r => r.false_positive_rate),
+      borderColor: COLORS.warn, backgroundColor: 'rgba(217,119,6,0.1)',
+      borderWidth: 2, fill: true
+    }
+  ], rounds, { yMin: 0, yMax: 0.25 });
+
+  // ── Adversarial Table ──
+  const tbody = document.getElementById('adv-tbody');
+  adversarial.forEach(r => {
+    const drop_c = (r.classical_acc_drop * 100).toFixed(2) + '%';
+    const drop_q = (r.quantum_acc_drop * 100).toFixed(2) + '%';
+    const adv = r.quantum_advantage_acc;
+    const advStr = (adv >= 0 ? '+' : '') + (adv * 100).toFixed(2) + '%';
+    const advClass = adv > 0.01 ? 'badge-good' : adv < -0.05 ? 'badge-bad' : 'badge-warn';
+    tbody.innerHTML += `<tr>
+      <td style="color:var(--text)">${r.attack}</td>
+      <td class="badge-warn">${drop_c}</td>
+      <td class="${r.quantum_acc_drop > 0.1 ? 'badge-bad' : 'badge-warn'}">${drop_q}</td>
+      <td class="${advClass}">${advStr}</td>
+    </tr>`;
+  });
+
+  // ── Adversarial Bar Chart ──
+  makeBarChart('advChart',
+    adversarial.map(r => r.attack.length > 22 ? r.attack.substring(0, 22) + '…' : r.attack),
+    [
+      {
+        label: 'Classical Drop',
+        data: adversarial.map(r => r.classical_acc_drop),
+        backgroundColor: 'rgba(8,145,178,0.7)',
+        borderRadius: 3,
+      },
+      {
+        label: 'Q-Feature Drop',
+        data: adversarial.map(r => r.quantum_acc_drop),
+        backgroundColor: 'rgba(124,58,237,0.7)',
+        borderRadius: 3,
+      }
+    ],
+    { yMin: 0 }
+  );
+
+  // ── Label Flip Chart ──
+  const ctx = document.getElementById('flipChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: label_flip.map(r => (r.flip_rate * 100).toFixed(0) + '% flipped'),
+      datasets: [
+        {
+          label: 'Classical Acc.',
+          data: label_flip.map(r => r.classical_accuracy),
+          borderColor: COLORS.classical, backgroundColor: COLORS.classicalLight,
+          borderWidth: 2, fill: false, tension: 0.3,
+          pointRadius: 5, pointHoverRadius: 7
+        },
+        {
+          label: 'Q-Feature Acc.',
+          data: label_flip.map(r => r.quantum_accuracy),
+          borderColor: COLORS.quantum, backgroundColor: COLORS.quantumLight,
+          borderWidth: 2, fill: false, tension: 0.3,
+          pointRadius: 5, pointHoverRadius: 7
+        },
+        {
+          label: 'Classical F1',
+          data: label_flip.map(r => r.classical_f1),
+          borderColor: COLORS.green, borderDash: [5,3],
+          borderWidth: 1.5, fill: false, tension: 0.3,
+          pointRadius: 3
+        },
+        {
+          label: 'Q-Feature F1',
+          data: label_flip.map(r => r.quantum_f1),
+          borderColor: COLORS.warn, borderDash: [5,3],
+          borderWidth: 1.5, fill: false, tension: 0.3,
+          pointRadius: 3
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      animation: { duration: 800 },
+      plugins: {
+        legend: { position: 'top', labels: { boxWidth: 12, font: { size: 10 } } },
+        tooltip: { mode: 'index', intersect: false }
+      },
+      scales: {
+        x: { grid: { color: '#111827' } },
+        y: { grid: { color: '#111827' }, min: 0, max: 1.05,
+             ticks: { callback: v => (v*100).toFixed(0)+'%' } }
+      },
+      elements: { line: { tension: 0.3 } }
+    }
+  });
+}
+
+// Try to load live results, fall back to embedded
+async function loadResults() {
+  try {
+    const resp = await fetch('results.json');
+    if (resp.ok) {
+      const data = await resp.json();
+      initDashboard(data);
+      return;
+    }
+  } catch(e) {}
+  initDashboard(RESULTS);
+}
+
+document.addEventListener('DOMContentLoaded', loadResults);
+</script>
+</body>
+</html>
