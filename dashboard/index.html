@@ -1635,7 +1635,7 @@ function initDashboard(data) {
 // Try to load live results, fall back to embedded
 async function loadResults() {
   try {
-    const resp = await fetch('results.json');
+    const resp = await fetch('/results');
     if (resp.ok) {
       const data = await resp.json();
       initDashboard(data);

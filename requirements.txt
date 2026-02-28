@@ -1,0 +1,29 @@
+# Core (required - won't run without these)
+numpy>=1.24.0
+scikit-learn>=1.3.0
+pandas>=2.0.0
+
+# Dashboard server (required for Flask API)
+flask>=3.0.0
+flask-cors>=4.0.0
+
+# Plotting / visualization (optional but useful)
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# Real quantum circuits (optional - replaces our numpy simulation)
+qiskit>=1.0.0
+qiskit-aer>=0.14.0
+
+# Real Kyber PQC (optional - replaces our numpy simulation)
+liboqs-python>=0.10.0
+
+# Better cryptography primitives (optional)
+pycryptodome>=3.20.0
+
+# Scientific utilities (optional)
+scipy>=1.11.0
+
+# Jupyter (optional - if you want notebooks)
+jupyterlab>=4.0.0
+ipykernel>=6.0.0

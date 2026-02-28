@@ -52,6 +52,12 @@ if FLASK_AVAILABLE:
                 return jsonify(json.load(f))
         return jsonify({"error": "No results yet. Run experiment first."}), 404
 
+
+    # ADD THIS:
+    @app.route("/results.json")
+    def get_results_json():
+        return get_results()
+
     @app.route("/status")
     def status():
         return jsonify({
